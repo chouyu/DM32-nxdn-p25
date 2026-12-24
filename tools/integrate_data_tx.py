@@ -805,7 +805,11 @@ static const ui_scr_def_t tg_dial_screen = {
 #endif
 #if CONFIG_P25 || CONFIG_NXDN
 \t\tif (view->ch.mode == RADIO_MODE_P25 || view->ch.mode == RADIO_MODE_NXDN) {
+#if CONFIG_CW
 \t\t\tui_push(SCR_TG_DIAL, 0);
+#else
+\t\t\tui_toast("TG dial requires CW tools");
+#endif
 \t\t\treturn;
 \t\t}
 #endif
