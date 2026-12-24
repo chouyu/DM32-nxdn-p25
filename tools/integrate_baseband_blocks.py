@@ -688,8 +688,13 @@ def integrate(tree):
          'uint16_t hrc7000_air_tap_read(hrc7000_air_t *a, int16_t *buf, uint16_t max);\n'
          'uint16_t hrc7000_air_tap_block(hrc7000_air_t *a, int16_t *buf, uint16_t max, uint32_t *first_us, bool *gap);')
     p='drivers/modem/hrc7000/hrc7000_air.c'
-    edit(p,'a->st.no_half++;\n\t\treturn;',
-         'a->st.no_half++;\n\t\ta->gap = true;\n\t\treturn;')
+    _air = (tree / p).read_text()
+    _old = 'a->st.no_half++;\n\t\treturn;'
+    _new = 'a->st.no_half++;\n\t\ta->gap = true;\n\t\treturn;'
+    if _old in _air:
+        edit(p, _old, _new)
+    elif _new not in _air:
+        raise RuntimeError('Baseband block anchor missing/ambiguous: ' + _old)
     edit(p,'uint32_t hrc7000_air_tap_time(const hrc7000_air_t *a)\n{',
          '''uint16_t hrc7000_air_tap_block(hrc7000_air_t *a, int16_t *buf, uint16_t max,
                                uint32_t *first_us, bool *gap)

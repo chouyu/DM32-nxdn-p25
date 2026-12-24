@@ -516,6 +516,9 @@ def main():
 		help='opt-in feature for a custom image, repeatable within the same family')
 	ap.add_argument('--modem-free', '--signal-tools', action='store_true',
 	                help='DM32 Signal Tools without MMDVM hotspot, PPP or DMR IP gateway (keeps serial CPS, voice and satellite)')
+	ap.add_argument('--combo', action='store_true',
+	                help='experimental local profile combining Signal Tools with P25 Phase 2 voice (GPS sky view off; '
+	                'P25 Phase 2 ACARS/VDL2/POCSAG tools replaced by Signal Tools decoders)')
 	ap.add_argument('--lto', action='store_true', help='enable link-time optimization for the firmware image')
 	ap.add_argument('--jobs', type=int, default=min(os.cpu_count() or 2, 8))
 	ap.add_argument('--variant', choices=RELEASE_VARIANTS, default='full', help='firmware preset')
@@ -558,10 +561,15 @@ def main():
 	ap.add_argument('--tetra-board', choices=('dm32', 'dm1801pro'), default='dm32',
 	                help='select the handheld for --tetra')
 	args = ap.parse_args()
+	if args.combo:
+		args.modem_free = True
+		args.p25_phase2 = True
+		if not args.lang:
+			args.lang = [['en']]
 	if args.dmr_log and (args.tetra or args.p25_phase2 or args.modem_free or args.p25_phase2_calibration):
 		ap.error('--dmr-log is for the standard DM32 profile')
 	if args.modem_free:
-		if (args.tetra or args.tetra_board != 'dm32' or args.p25_phase2 or args.dstar_tx_gmsk or
+		if (args.tetra or args.tetra_board != 'dm32' or (args.p25_phase2 and not args.combo) or args.dstar_tx_gmsk or
 		    args.extended_fm or args.extended_tx or args.bench_tx_1p25m or args.extension):
 			ap.error('--modem-free is a separate DM32 Signal Tools profile')
 		if args.variant != 'full' or args.without or not args.dstar or args.no_m17 or args.no_mdc1200:
@@ -624,7 +632,7 @@ def main():
 	for feature in sorted(caller):
 		if feature.split('-')[0] in disabled:
 			ap.error('--extension %s needs its digital mode enabled' % feature)
-	prepare(tree, dstar=True, data_rx=args.p25_phase2)
+	prepare(tree, dstar=True, data_rx=args.p25_phase2 and not args.combo)
 	if args.p25_phase2:
 		run('git', 'apply', '--binary', PATCH_DIR / 'p25-phase2.patch', cwd=tree)
 		run('git', 'apply', '--binary', PATCH_DIR / 'p25-phase2-rx-acquisition.patch', cwd=tree)
@@ -736,7 +744,7 @@ def main():
 		run('git', 'apply', '--binary', PATCH_DIR / 'extended-fm.patch', cwd=tree)
 	if args.extended_tx:
 		run('git', 'apply', '--binary', PATCH_DIR / 'extended-tx.patch', cwd=tree)
-	if args.p25_phase2:
+	if args.p25_phase2 and not args.combo:
 		run('git', 'apply', '--binary', PATCH_DIR / 'data-rx.patch', cwd=tree)
 		run('git', 'apply', '--binary', PATCH_DIR / 'pocsag-ric.patch', cwd=tree)
 		run('git', 'apply', '--binary', PATCH_DIR / 'pocsag-rate-alert.patch', cwd=tree)
@@ -793,8 +801,8 @@ def main():
 	# The supplied frequency-copy, RTC, D-STAR and WIRES-X fixes target the
 	# final Full tree. Apply their shared changes and the variant-specific
 	# context separately so the optional receive and spectrum paths survive.
-	frequency_profile = ('tetra' if args.tetra else 'p25-phase2' if args.p25_phase2
-	                     else 'modem-free' if args.modem_free else 'full')
+	frequency_profile = ('tetra' if args.tetra else 'modem-free' if args.combo
+	                     else 'p25-phase2' if args.p25_phase2 else 'modem-free' if args.modem_free else 'full')
 	run('git', 'apply', '--binary', '-C1', PATCH_DIR / 'frequency-copy-local-fixes.patch', cwd=tree)
 	run('git', 'apply', '--binary', '-C1', PATCH_DIR / f'frequency-copy-{frequency_profile}.patch', cwd=tree)
 	# Preserve shared release theme/monitor options and exercise the new UI
@@ -808,6 +816,9 @@ def main():
 	if args.p25_phase2:
 		version += '-p25p2'
 		p25_phase2_options = ('CONFIG_P25=y', 'CONFIG_P25_TRUNK=y', 'CONFIG_DMR_REPLAY=n', 'CONFIG_AIR_RAW=n')
+	if args.combo:
+		# The CPS firmware-version field carries at most 15 characters.
+		version = version[:7] + '-p2sig'
 	if args.dstar_tx_gmsk:
 		# The CPS firmware-version field carries at most 15 characters.
 		version = version[:7] + '-p2gmsk' if args.p25_phase2 else version + '-gmsk'
@@ -855,6 +866,10 @@ def main():
 		version += '-sig'
 		# Leave room for FFT/SSTV buffers and the voice stacks. Serial CPS stays on.
 		options.update(HOTSPOT='n', HOTSPOT_SPLIT='n', HOTSPOT_M17='n', NET_PPP='n', DMR_IP_GATEWAY='n')
+		if args.combo:
+			# P25 Phase 2 voice needs another ~11 KB of static RAM; drop the
+			# satellite sky-view scratch (the TLE store and tracking stay).
+			options['GPS_SKY'] = 'n'
 	for feature in sorted(caller):
 		options[feature.upper().replace('-', '_')] = 'y'
 	if 'units' in extra:

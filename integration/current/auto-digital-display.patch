@@ -254,7 +254,7 @@ diff --git a/core/ui/ui_screens.c b/core/ui/ui_screens.c
 index 7cfeedd..784793f 100644
 --- a/core/ui/ui_screens.c
 +++ b/core/ui/ui_screens.c
-@@ -628,20 +628,27 @@ static __attribute__((noinline)) void factory_signal(int x, int y, int w, int h,
+@@ -631,4 +631,12 @@ static __attribute__((noinline)) void factory_signal(int x, int y, int w, int h,
  }
  
  
@@ -267,9 +267,7 @@ index 7cfeedd..784793f 100644
 +#endif
 +
  // The mode word: AM where an FM channel or the VFO is received in AM (the air band); a channel of another kind
- // (docs/spec/channel-modes.md) its kind's short name
- static const char *mode_word(const radio_view_t *v)
- {
+@@ -634,13 +642,12 @@ static const char *mode_word(const radio_view_t *v)
  	if (v->am_unavailable)
  		return "AM";
 -	if (v->ch.kind != CODEPLUG_KIND_NONE && v->ch.kind != CODEPLUG_KIND_AUTO) {
