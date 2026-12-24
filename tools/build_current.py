@@ -816,9 +816,6 @@ def main():
 	if args.p25_phase2:
 		version += '-p25p2'
 		p25_phase2_options = ('CONFIG_P25=y', 'CONFIG_P25_TRUNK=y', 'CONFIG_DMR_REPLAY=n', 'CONFIG_AIR_RAW=n')
-	if args.combo:
-		# The CPS firmware-version field carries at most 15 characters.
-		version = version[:7] + '-p2sig'
 	if args.dstar_tx_gmsk:
 		# The CPS firmware-version field carries at most 15 characters.
 		version = version[:7] + '-p2gmsk' if args.p25_phase2 else version + '-gmsk'
@@ -870,6 +867,8 @@ def main():
 			# P25 Phase 2 voice needs another ~11 KB of static RAM; drop the
 			# satellite sky-view scratch (the TLE store and tracking stay).
 			options['GPS_SKY'] = 'n'
+			# The CPS firmware-version field carries at most 15 characters.
+			version = version[:7] + '-p2sig'
 	for feature in sorted(caller):
 		options[feature.upper().replace('-', '_')] = 'y'
 	if 'units' in extra:
