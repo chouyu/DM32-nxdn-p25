@@ -108,6 +108,15 @@ para recibir dPMR. El controlador del FD6818 usa pasos de 10 Hz. Sin corrección
 Type **446003125** in the RX field for dPMR446 channel 1, select **dPMR** and hold **OK** to save.
 Use **AUTO** in the VFO. Reception only.
 
+## Editar zonas desde el radio
+
+En **Zonas**, pulsa **OK** para activar una zona o **#** para ver y editar sus canales.
+En **Añadir canal** mantén **OK** para abrir la selección múltiple. Puedes buscar con los dígitos.
+Cada fila muestra entre corchetes la posición del canal dentro de la zona. Pulsa **OK** para quitarlo
+o agregarlo al final. El asterisco indica cambios pendientes. Mantén **OK** para guardar todo junto
+o pulsa **Atrás** para descartar los cambios una vez borrado el filtro. Las memorias y las demás
+zonas se conservan. Para mover un canal individual, pulsa **#** sobre él y elige subir o bajar.
+
 ## Editor de codeplug DM-32UV y DM-36
 
 En el DM-36, abre el BIN del codeplug o su respaldo ZIP de firmware abierto. Comprueba el tipo de canal y el NAC antes de escribir. Para verificar el resultado, vuelve a leer el radio y revisa el canal de control si usas P25 troncal.
@@ -120,6 +129,8 @@ Descarga [dm32-codeplug-editor.zip](https://github.com/donttellmeimcute/DM32-nxd
 - **P25 en hotspot.** Si el SDR mide la portadora P25 500 Hz arriba de la frecuencia programada, selecciona `P25 TX offset` y prueba −500 Hz. El ajuste inicial es 0 Hz y solo afecta al transmisor P25.
 - **DMR.** El ajuste de canal `CRC rejects` tiene tres estados. `Unchecked` admite cabeceras de llamada de voz y entradas tardías con un CRC incorrecto.
 - **Protección de claves.** El PIN de lectura del CPS omite las claves de tráfico y los índices Basic. Para revisar o editar tus claves, concede acceso en `Settings → My radio → Unlock or relock programming` y vuelve a leer el radio. Al devolver un respaldo protegido al mismo equipo, el firmware conserva las claves instaladas.
+- **Respaldo de privacidad.** Después de una lectura completa, selecciona **Guardar .bin con índices BP y .rfcps protegido** e introduce una contraseña. Permite ambas descargas. El BIN contiene los índices Basic de los canales activos, así que trátalo como información privada. Las claves ARC4 van en el archivo protegido. Para restaurar el par, abre primero el BIN y luego el RFCPS. El editor verifica su correspondencia y bloquea la escritura si faltan referencias o hay conflictos de claves.
+- **Lectura restringida.** Si aparece **Protegido / no leído**, puedes editar otros campos. Desbloquea la programación en el radio antes de escribir. El editor vuelve a leer el destino para conservar las asignaciones ocultas. Para quitar la privacidad de un canal de forma explícita, elige **Off**.
 - **NRFB 01.050.** La base detecta la variante RF-B y el flasher reconoce su códec. Esta versión incorpora además las correcciones de RadioFoundry para AM en RF-B y para la ruta de audio APRS.
 
 **Nivel de recepción digital.** Abre **Settings → Sound → Digital RX level → Auto level**
