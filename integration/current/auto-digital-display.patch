@@ -409,7 +409,7 @@ index 7cfeedd..784793f 100644
  #if CONFIG_DMR_TRUNK
  	if (v->t3.sys != 0) {
  		draw_chips_t3(v);
-@@ -3524,2 +3524,110 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
+@@ -3524,2 +3524,112 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 +#if CONFIG_MONITOR_SCAN
 +static void draw_activity_auto(const radio_view_t *v, int y, const font_t *big, const font_t *sm, bool two,
 +			       char *buf, size_t bcap, char *fit, size_t fcap)
@@ -517,6 +517,8 @@ index 7cfeedd..784793f 100644
 +	draw_activity_stock(v, s);
 +}
 +#define draw_activity(v, s) draw_activity_auto_wrapper(v, s)
++#else
++#define draw_activity draw_activity_stock
 +#endif
 -static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 -{
