@@ -727,7 +727,6 @@ def main():
 	run('git', 'apply', '--binary', PATCH_DIR / 'ysf-wiresx-long-reply.patch', cwd=tree)
 	run('git', 'apply', '--binary', PATCH_DIR / 'nxdn-scrambler-refresh.patch', cwd=tree)
 	run('git', 'apply', '--binary', PATCH_DIR / 'rename-contact.patch', cwd=tree)
-	run('git', 'apply', '--binary', PATCH_DIR / 'auto-digital-display.patch', cwd=tree)
 	if not args.p25_phase2:
 		run('git', 'apply', '--binary', PATCH_DIR / 'dm32-ysf-budget.patch', cwd=tree)
 	# NXDN and dPMR: the receive filter their standards give (root raised cosine and inverse sinc) in the soft modem
@@ -770,6 +769,8 @@ def main():
 		run('git', 'apply', '--binary', PATCH_DIR / 'signal-tools-imet.patch', cwd=tree)
 		run('python3', ROOT / 'tools/integrate_signal_tools.py', tree, cwd=tree)
 		run('git', 'apply', '--binary', PATCH_DIR / 'signal-tools-tests.patch', cwd=tree)
+	# AUTO digital display overlay, after the upstream auto-receive-jobs and RDS/home overlays
+	run('git', 'apply', '--binary', '-C1', '--unidiff-zero', PATCH_DIR / 'auto-digital-display.patch', cwd=tree)
 	# P0 space optimizations with no dual-watch impact: bit-exact table dedup/packing and view_none placeholder
 	run('git', 'apply', '--binary', PATCH_DIR / 'space-opt-p0.patch', cwd=tree)
 	# Show T3 MODEL/NET/SITE from C_SYS_Parms before C_ALOHA confirmation and accept PF=1 control PDUs

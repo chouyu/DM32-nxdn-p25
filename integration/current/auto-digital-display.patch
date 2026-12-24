@@ -272,7 +272,7 @@ index 7cfeedd..784793f 100644
  {
  	if (v->am_unavailable)
  		return "AM";
--	if (v->ch.kind != CODEPLUG_KIND_NONE) {
+-	if (v->ch.kind != CODEPLUG_KIND_NONE && v->ch.kind != CODEPLUG_KIND_AUTO) {
 -		return codeplug_kind_name(v->ch.kind);
 -	}
 -	#if CONFIG_MONITOR_SCAN
@@ -409,10 +409,7 @@ index 7cfeedd..784793f 100644
  #if CONFIG_DMR_TRUNK
  	if (v->t3.sys != 0) {
  		draw_chips_t3(v);
-@@ -3476,6 +3579,98 @@ static bool draw_dstar_message(const radio_view_t *v, const font_t *f, int y, bo
- }
- #endif
- 
+@@ -3524,2 +3524,110 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 +#if CONFIG_MONITOR_SCAN
 +static void draw_activity_auto(const radio_view_t *v, int y, const font_t *big, const font_t *sm, bool two,
 +			       char *buf, size_t bcap, char *fit, size_t fcap)
@@ -503,22 +500,25 @@ index 7cfeedd..784793f 100644
 +	gfx_text(sm, w - tw, y, buf, ui_col.fg);
 +	draw_meter(0, y + sm->h / 4, w - tw - sm->w, sm->h / 2, rssi);
 +}
-+#endif
-+
- static void draw_activity(const radio_view_t *v, const ui_state_t *s)
- {
- 	const ui_layout_t *L = &ui_layout;
-@@ -3490,6 +3685,13 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
- 	sbuf_t b;
- 	sb_init(&b, buf, sizeof buf);
- 
-+#if CONFIG_MONITOR_SCAN
++static void draw_activity_stock(const radio_view_t *v, const ui_state_t *s);
++static void __attribute__((noinline)) draw_activity_auto_wrapper(const radio_view_t *v, const ui_state_t *s)
++{
 +	if (auto_active(v) && v->state != RS_TX_DENIED) {
++		const ui_layout_t *L = &ui_layout;
++		const font_t *big = L->medium, *sm = L->small;
++		int y = L->activity_y;
++		bool two = L->activity_h >= big->h + sm->h;
++		char buf[48], fit[48];
++		if (!two)
++			big = sm;
 +		draw_activity_auto(v, y, big, sm, two, buf, sizeof buf, fit, sizeof fit);
 +		return;
 +	}
++	draw_activity_stock(v, s);
++}
++#define draw_activity(v, s) draw_activity_auto_wrapper(v, s)
 +#endif
-+
- #if CONFIG_BCAST_FM
- 	if (v->bcast && v->rds_pi && (v->state == RS_RX || v->state == RS_IDLE)) {
- 		sb_str(&b, "PI ");
+-static void draw_activity(const radio_view_t *v, const ui_state_t *s)
+-{
++static void draw_activity_stock(const radio_view_t *v, const ui_state_t *s)
++{
