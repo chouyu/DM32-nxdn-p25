@@ -767,6 +767,7 @@ def main():
 	run('git', 'apply', '--binary', '-C1', PATCH_DIR / 'auto-receive-jobs.patch', cwd=tree)
 	run('git', 'apply', '--binary', PATCH_DIR / 'satellite-dual-warning.patch', cwd=tree)
 	run('git', 'apply', '--binary', PATCH_DIR / 'dtmf-rollover.patch', cwd=tree)
+	run('git', 'apply', '--binary', PATCH_DIR / 'caller-startup.patch', cwd=tree)
 	run('git', 'apply', '--binary', PATCH_DIR / 'zone-bulk.patch', cwd=tree)
 	if args.dmr_log:
 		run('git', 'apply', '--binary', '-C1', PATCH_DIR / 'dmr-rx-log.patch', cwd=tree)
@@ -788,7 +789,7 @@ def main():
 	run('git', 'apply', '--binary', PATCH_DIR / 't3-slc-parameters.patch', cwd=tree)
 	# The version is this repository's commit, the time its commit time: the patched tree is never committed
 	if args.tetra:
-		patches = ['tetra-rx.patch', 'tetra-es.patch', 'tetra-channels.patch', 'tetra-sim-kv.patch', 'tetra-aach-rm.patch', 'tetra-scan-raster.patch']
+		patches = ['tetra-rx.patch', 'tetra-es.patch', 'tetra-channels.patch', 'tetra-sim-kv.patch', 'tetra-aach-rm.patch', 'tetra-scan-raster.patch', 'tetra-reacquire.patch']
 		if args.tetra_board == 'dm1801pro':
 			patches.append('tetra-dm1801pro.patch')
 		for patch in patches:

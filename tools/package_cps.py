@@ -90,6 +90,9 @@ def package(out, source=URL, firmware_dir=ROOT / "dist"):
         # The matching package uses the same default signal tools as this firmware.
         shutil.copyfile(ASSETS / "signal-tools-custommodes.js", tree / "static/js/flasher/custommodes.js")
         git("apply", str(ASSETS / "privacy-session.patch"))
+        git("apply", "-C1", str(ASSETS / "startup-tone.patch"))
+        shutil.copyfile(ASSETS / "startup-tone.test.mjs", tree / "tests/startup-tone.test.mjs")
+        subprocess.run(["node", "--test", str(tree / "tests/startup-tone.test.mjs")], check=True)
         shutil.copyfile(ASSETS / "privacy-session.js", tree / "static/js/editor/privacy-session.js")
         shutil.copyfile(ASSETS / "privacy-session.test.mjs", tree / "tests/privacy-session.test.mjs")
         subprocess.run(["node", "--test", str(tree / "tests/privacy-session.test.mjs")], check=True)
