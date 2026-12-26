@@ -1,0 +1,70 @@
+diff --git a/drivers/rf/fd6818/fd6818.c b/drivers/rf/fd6818/fd6818.c
+index 1ef2c94..a23b649 100644
+--- a/drivers/rf/fd6818/fd6818.c
++++ b/drivers/rf/fd6818/fd6818.c
+@@ -652,13 +652,12 @@ static const struct {
+ 	{ 0x0FF, -28 }, { 0x1DF, -26 }, { 0x1FF, -24 }, { 0x2BF, -23 }, { 0x2DF, -21 }, { 0x2FF, -19 }, { 0x35E, -17 },
+ 	{ 0x35F, -14 }, { 0x37E, -12 }, { 0x37F, -9 }, { 0x38F, -6 }, { 0x3BF, -4 }, { 0x3DF, -2 }, { 0x3FF, 0 },
+ };
+ #define AGC_TOP		(uint8_t)(sizeof(agc_table) / sizeof(agc_table[0]) - 1u)
+ #define AGC_NO_PREV	0xFFFFu
+-#define AGC_STEP_FROM	1	// dB over the target that takes the gain down one entry
+-#define AGC_CUT_FROM	10	// dB over the target that takes the gain down at once
+-#define AGC_CUT_SPARE	8	// dB of that excess left in (the one-entry steps take the rest)
++#define AGC_STEP_FROM	1	// dB over the target that takes the gain down
++#define AGC_CUT_SPARE	2	// dB of excess left in (small spare avoids opening-overshoot pumping)
+ #define AGC_RAISE_BELOW	(-6)	// dB under the target that raises the gain
+ 
+ void fd6818_agc_reset(fd6818_agc_t *a)
+ {
+ 	a->idx = AGC_TOP;
+@@ -673,19 +672,18 @@ bool fd6818_agc_step(fd6818_agc_t *a, uint16_t r67)
+ 	int32_t db = ((int32_t)avg - (int32_t)FD6818_AGC_TARGET) / 2;	// the reading is in 0.5 dB steps
+ 	uint8_t idx = a->idx;
+ 	if (a->hold > 0) {
+ 		a->hold--;
+ 	}
+-	if (db >= AGC_CUT_FROM) {
++	if (db >= AGC_STEP_FROM) {
++		/* Drop in one poll to the target minus a small spare. The old +1..+9 dB path
++		 * stepped one table entry per 25 ms poll, which left the first ~100 ms
++		 * overdriven on strong AM signals (-40..-50 dBm). */
+ 		int32_t want = agc_table[idx].db - (db - AGC_CUT_SPARE);
+ 		while (idx > 0 && agc_table[idx].db > want) {
+ 			idx--;
+ 		}
+-	} else if (db >= AGC_STEP_FROM) {
+-		if (idx > 0) {
+-			idx--;
+-		}
+ 	} else if (db < AGC_RAISE_BELOW && a->hold == 0 && idx < AGC_TOP) {
+ 		idx++;	// a raise doesn't restart the hold: after it, one entry per reading while the signal stays low
+ 	}
+ 	bool changed = idx != a->idx;
+ 	if (idx < a->idx || db >= AGC_RAISE_BELOW) {
+diff --git a/drivers/rf/fd6818/fd6818.h b/drivers/rf/fd6818/fd6818.h
+index 4d46e1b..2b94e0e 100644
+--- a/drivers/rf/fd6818/fd6818.h
++++ b/drivers/rf/fd6818/fd6818.h
+@@ -277,16 +277,15 @@ static inline bool fd6818_am_on(const fd6818_t *dev)
+ }
+ 
+ // --- AM gain loop and squelch (pure) ---
+ 
+ // The gain loop keeps a signal's 0x67 reading just under FD6818_AGC_TARGET: a reading (averaged only at the same gain)
+-// 1 to 9 dB above it takes the gain down one entry; 10 dB or more takes it down at once by the excess less 8 dB. A
+-// reading 6 dB or more below it raises the gain one entry per reading once FD6818_AGC_HOLD readings have passed since
+-// the last cut or the last reading 6 dB under or above. A steady station settles 0-7 dB under the target (0x67
+-// 129-143); without the one-entry cut it sat 3-8 dB over, where the AM demodulator is overdriven (hardware-dm32.md 8.7).
+-// An empty channel reads up to about 8 dB over the target at full gain, so noise takes a few dB off; the squelch
+-// doesn't use 0x67 (fd6818_am_noise)
++// at or above the target takes the gain down in one poll to the target minus a small spare (fast attack). A reading
++// 6 dB or more below it raises the gain one entry per reading once FD6818_AGC_HOLD readings have passed since the
++// last cut or the last reading 6 dB under or above. A steady station settles a few dB under the target. An empty
++// channel reads up to about 8 dB over the target at full gain, so noise takes a few dB off; the squelch doesn't use
++// 0x67 (fd6818_am_noise)
+ #define FD6818_AGC_TARGET	142u
+ #define FD6818_AGC_HOLD		30u
+ void fd6818_agc_reset(fd6818_agc_t *a);
+ bool fd6818_agc_step(fd6818_agc_t *a, uint16_t r67);	// true: the 0x13 word changed
+ uint16_t fd6818_agc_word(const fd6818_agc_t *a);	// 0x13
